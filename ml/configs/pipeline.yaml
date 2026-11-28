@@ -1,0 +1,98 @@
+# All tunable thresholds and weights live here (blueprint Sections 7, 9, 11, 12).
+# Values are starting points; tune them on the validation set and document in the report.
+
+validation:
+  allowed_formats: [JPEG, MPO, PNG, TIFF]   # MPO = JPEG variant written by DJI cameras
+  max_size_mb: 25
+  min_width: 224                         # long side; the classifiers work at 224 x 224
+  min_height: 224                        # short side
+  blur_laplacian_threshold: 100.0        # RGB: variance of the Laplacian below this = too blurry
+  blur_laplacian_threshold_thermal: 5.0  # thermal images are naturally much smoother
+  # Modality check: a thermal image is grayscale (channels equal) or a colour palette (very
+  # saturated). Measured on the datasets: RGB photos have mean saturation 60-90, palettes ~240.
+  gray_channel_diff_max: 2.0
+  palette_saturation_min: 170
+  # ... AND colour must be set by brightness (validator.palette_score; palettes ~0.04-0.11
+  # median, photos ~0.6-0.9). Measured on 14 datasets: wrongly flagged RGB photos 2.8% -> 1.6%.
+  palette_score_max: 0.45
+  pair_aspect_tolerance: 0.05            # fusion: RGB and thermal aspect ratios must agree
+  # "Solar content" is checked by the panel detector: no detection = "No solar panels found".
+
+preprocess:
+  detector_long_side: 1280
+  classifier_size: 224
+
+detection:
+  conf_threshold: 0.4
+  iou_threshold: 0.5
+  rgb_imgsz: 640               # the RGB detector outlines panel ARRAYS
+  thermal_imgsz: 640           # the thermal detector boxes single panels (trained at 640x512)
+  panel_imgsz: 640             # the single-panel RGB detector (any viewpoint)
+  panel_conf: 0.25             # small panels in wide drone views get lower scores
+  thermal_min_cover: 0.10      # thermal boxes covering less of the image = close-up: split by frame lines
+  closeup_min_smooth: 0.30     # ... only if this share of the image is smooth (cell_splitter.smooth_share)
+  panel_min_side_px: 8         # low-resolution farm photos: panels can be ~10 px wide
+  thermal_tilted: true         # thermal: tilted boxes (det_thermal_obb) + upright boxes for missed panels
+  panel_tilted: true           # single-panel route: tilted boxes (det_panel_obb) + upright boxes for missed panels
+  panel_tilted_min_rel_conf: 0.6  # ... but not when the tilted boxes' median score < this x the upright boxes' (model unsure of the photo)
+  panel_refine: true           # single-panel route: remaining upright boxes -> tilted panel outlines (panel_outline.py)
+  # RGB route choice (run_pipeline._locate): the array route (det_rgb + frame-line split) is
+  # kept only when its panels and the single-panel boxes match one to one: at least
+  # route_match_frac of each set overlaps a box of the other set with IoU >= route_match_iou.
+  route_match_iou: 0.4
+  route_match_frac: 0.7
+  max_det: 1000
+  min_side_px: 16              # ignore detections smaller than this
+  row_band: 0.6                # centres closer than this x median height are one row
+
+weights:                       # relative to ml/weights
+  det_rgb: det_rgb/best.pt
+  det_thermal: det_thermal2/best.pt   # v2: + Roboflow drone and close-up thermal sets (19 Nov 2026); v1: det_thermal
+  det_panel: det_panel/best.pt  # single panels, any viewpoint (added 19 Nov 2026)
+  det_thermal_obb: det_thermal_obb/best.pt  # thermal single panels as TILTED boxes (added 22 Nov 2026)
+  det_panel_obb: det_panel_obb/best.pt  # single panels as TILTED boxes (added 21 Nov 2026)
+  rgb: rgb_cls_panel            # retrained with pipeline panel crops (section 12); first version: rgb_cls
+  thermal: thermal_cls_panel3   # + human-labelled whole panels (thermal_panel_cls) and thermal_extra_cls (21 Nov 2026); before: thermal_cls_panel2, thermal_cls_panel
+  fusion: fusion_attention_panel   # attention fusion retrained on pipeline panel crops (section 12); first version: fusion_attention
+
+panels:                        # splitting a detected array into panels (cell_splitter.py)
+  min_panel_px: 24
+  max_spacing_cv: 0.18         # frame lines must be this evenly spaced
+  rel_prominence: 0.35
+  crop_margin: 0.10            # context kept around a panel when it is cropped for the classifier
+  max_panels: 600              # safety limit per inspection
+  thermal_min_short_side: 256  # thermal images smaller than this (thumbnails): every panel UNKNOWN
+
+cells:
+  default_grid: [6, 10]        # rows x cols (60-cell panel)
+  grid_72: [6, 12]
+  gradcam_cell_threshold: 0.5  # mean CAM activation for a cell to count as affected
+
+openset:
+  confidence_threshold: 0.60   # max softmax below this -> UNKNOWN
+  mahalanobis_tpr: 0.95        # distance threshold chosen to keep 95% of known samples
+
+severity:
+  class_weights:
+    normal: 0.0
+    soiled: 0.4
+    shading: 0.5
+    physical_damage: 0.9
+    hotspot: 1.0
+  rgb:      {base: 0.4, area: 0.6}
+  thermal:  {base: 0.3, area: 0.4, delta_t: 0.3}
+  delta_t_max_c: 30.0
+  # No radiometric temperatures are available in uploaded JPEGs, so the thermal factor uses
+  # an intensity proxy: (hottest cell mean - panel median) in gray levels / this value.
+  thermal_contrast_max: 60.0
+  levels:                      # upper bound (inclusive) of each level
+    low: 25
+    medium: 50
+    high: 75
+    critical: 100
+
+priority:
+  persistent_bonus: 10
+  worsening_bonus: 15
+  spreading_bonus: 5
+  spreading_min_neighbours: 2

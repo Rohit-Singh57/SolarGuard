@@ -1,0 +1,107 @@
+# Health classes shared by the RGB, Thermal and Fusion models (blueprint Section 5).
+# UNKNOWN is NOT a trained class: it is produced by the open-set check.
+classes:
+  - id: 0
+    name: normal
+    label: Normal
+  - id: 1
+    name: soiled
+    label: Soiled / Dust
+  - id: 2
+    name: physical_damage
+    label: Physical Damage
+  - id: 3
+    name: hotspot
+    label: Hotspot / Electrical Fault
+  - id: 4
+    name: shading
+    label: Shading / Obstruction
+
+unknown_label: unknown
+
+# Held-out labels: NEVER trained on and never used to set thresholds. They are only used to
+# test that the open-set check answers UNKNOWN (ml/data_prep/build_unknown_sets.py).
+# They must not appear in "remap" below.
+unknown_holdout:
+  - pid                    # potential-induced degradation (thermal)
+  - sunlight reflection    # glare artefact (DM-PV, RGB + thermal pairs)
+  - glare                  # glare artefact (EdiVision, thermal)
+
+# Dataset label remapping (blueprint Section 17). Keys are lower-case source folder names.
+remap:
+  clean: normal
+  no-anomaly: normal
+  dusty: soiled
+  bird-drop: soiled
+  soiling: soiled
+  physical-damage: physical_damage
+  cracking: physical_damage
+  electrical-damage: hotspot
+  hot-spot: hotspot
+  hot-spot-multi: hotspot
+  cell: hotspot
+  cell-multi: hotspot
+  diode: hotspot
+  diode-multi: hotspot
+  offline-module: hotspot
+  electrical: hotspot
+  hotspots: hotspot
+  physical: physical_damage
+  cracks: physical_damage
+  bird drop: soiled
+  snow-covered: shading
+  shadowing: shading
+  shadings: shading
+  vegetation: shading
+  # Roboflow sets (docs/Datasets.md section 0)
+  singlehotspot: hotspot
+  multihotspot: hotspot
+  singlediode: hotspot
+  multidiode: hotspot
+  singlebypassed: hotspot
+  multibypassed: hotspot
+  stringopencircuit: hotspot
+  stringreversedpolarity: hotspot
+  hot cell: hotspot
+  module in short circuit: hotspot
+  substring in short circuit: hotspot
+  multi cell: hotspot
+  substring: hotspot
+  string: hotspot
+  reverse polarity: hotspot
+  shade: shading
+  hotspot: hotspot
+  fault: hotspot
+  physcial-damage: physical_damage
+  structural damage: physical_damage
+  surface contaminants: soiled
+  snow: shading
+  snow-capped: shading
+  normal solar panel: normal
+  non defective: normal
+  non-defective: normal
+  electrical damage: hotspot
+  physical damage: physical_damage
+  a- bird drop: soiled
+  b- dusty: soiled
+  c- electrical damge: hotspot
+  d- physical damge: physical_damage
+  e- snow: shading
+  # DM-PV (paired RGB + thermal). "Sunlight Reflection" is a glare artefact -> dropped.
+  single hotspot: hotspot
+  large-area hotspot: hotspot
+  diode short circuit: hotspot
+  bird droppings: soiled
+  weed occlusion: shading
+  # DJI123 (thermal)
+  crack: physical_damage
+  shelter: shading
+  # IR.v1i (thermal close-ups)
+  vegetation shading: shading
+  single hot cell: hotspot
+  multi hot cells: hotspot
+  open circuited module: hotspot
+  disconnected substrings: hotspot
+# Labels with no SOLARGUARD class (drop these, don't train on them):
+#   module, photovoltaic (detector-only "panel" labels), glare, anomaly solar panel, unlabeled
+# See docs/Datasets.md for which dataset each source label comes from.

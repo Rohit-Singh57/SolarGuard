@@ -1,0 +1,27 @@
+# Secrets
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Data, weights, uploads (too large / private for Git)
+ml/data/raw/*
+ml/data/processed/*
+ml/weights/*
+backend/storage/*
+backend/storage_backup/
+runs/
+!**/.gitkeep
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
