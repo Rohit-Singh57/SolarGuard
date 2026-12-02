@@ -16,7 +16,16 @@ validation:
   # median, photos ~0.6-0.9). Measured on 14 datasets: wrongly flagged RGB photos 2.8% -> 1.6%.
   palette_score_max: 0.45
   pair_aspect_tolerance: 0.05            # fusion: RGB and thermal aspect ratios must agree
-  # "Solar content" is checked by the panel detector: no detection = "No solar panels found".
+  # "Solar content": first the whole-image scene gate below, then the panel detector
+  # (no detection = "No solar panels found").
+
+scene_gate:                    # ml/pipeline/scene_gate.py, fitted by ml/training/fit_scene_gate.py
+  enabled: true
+  weights: scene_gate/scene_gate.pt
+  # Added to the fitted thresholds (99% of validation solar images, cosine distance 0-1).
+  # Uploads come from cameras not in the datasets; 0.08 keeps every real solar upload so far
+  # and still rejects every non-solar test image (scene_gate_metrics.json, check_scene_gate_uploads).
+  margin: 0.08
 
 preprocess:
   detector_long_side: 1280

@@ -1,8 +1,9 @@
 """Stage 1 - image validation: format, size, corruption, resolution, blur, modality.
 
 Every check returns {"name", "ok", "message"}; the first failed check rejects the image.
-The "solar content" check is done later by the panel detector (no detection -> "No solar
-panels found in this image"), and the fusion-pair check is ``validate_pair``.
+The "solar content" check is done after loading by the whole-image scene gate
+(scene_gate.py, "does not appear to show solar panels") and then by the panel detector (no
+detection -> "No solar panels found in this image"); the fusion-pair check is ``validate_pair``.
 """
 from __future__ import annotations
 

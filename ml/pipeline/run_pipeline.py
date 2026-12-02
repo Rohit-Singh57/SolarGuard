@@ -32,9 +32,13 @@ from ml.pipeline import detector, explain, severity, thermal as thermal_mod
 from ml.pipeline.cell_splitter import order_quad, quad_size, smooth_share, split_array, warp
 from ml.pipeline.classifiers import get_classifier
 from ml.pipeline.panel_outline import refine_regions, refine_tilted
-from ml.pipeline.preprocess import load_bgr, load_config, thermal_gray
+from ml.pipeline.preprocess import WEIGHTS, load_bgr, load_config, thermal_gray
 from ml.pipeline.registration import align_thermal_to_rgb
+from ml.pipeline.scene_gate import get_scene_gate
 from ml.pipeline.validator import validate_image, validate_pair
+
+NOT_SOLAR = {m: f"This {'RGB' if m == 'rgb' else 'thermal'} image does not appear to show solar panels. "
+                "Upload an image of a solar installation." for m in ("rgb", "thermal")}
 
 LEVEL_BGR = {"healthy": (80, 175, 76), "low": (59, 235, 255), "medium": (0, 152, 255), "high": (54, 67, 244),
              "critical": (160, 30, 130), "unknown": (158, 158, 158)}
@@ -178,6 +182,23 @@ def run_inspection(mode: str, rgb_path: str | Path | None = None, thermal_path: 
     say("preprocessing", 10)
     rgb = load_bgr(rgb_path) if mode != "thermal" else None
     gray = thermal_gray(load_bgr(thermal_path)) if mode != "rgb" else None
+
+    # ---- 2b. solar scene gate: the whole image must look like a solar installation; the panel
+    # detector alone boxes rectangle-like things in any picture (portraits, buildings, art)
+    gcfg = cfg.get("scene_gate", {})
+    gate = get_scene_gate(str(WEIGHTS / gcfg["weights"])) if gcfg.get("enabled") else None
+    if gate is not None:
+        for m, img in (("rgb", rgb), ("thermal", gray)):
+            if img is None:
+                continue
+            g = gate.check(img, m, gcfg.get("margin", 0.0))
+            validation[m]["scene_gate"] = g
+            validation[m]["checks"].append({"name": "solar_content", "ok": g["ok"],
+                                            "message": "" if g["ok"] else NOT_SOLAR[m]})
+            if not g["ok"]:
+                validation[m]["ok"], validation[m]["message"] = False, NOT_SOLAR[m]
+                return _rejected(NOT_SOLAR[m], validation, t0)
+
     if mode == "fusion":
         gray = align_thermal_to_rgb(gray, rgb.shape)
 
