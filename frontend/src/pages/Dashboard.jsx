@@ -162,7 +162,7 @@ function NeedsAttention({ tasks, onOpen }) {
         </div>
       ) : (
         <>
-          <ul className="-mx-2 grid gap-1 md:grid-cols-2">
+          <ul className="-mx-2 grid grid-cols-1 gap-1 md:grid-cols-2">
             {tasks.tasks.map((t) => (
               <li key={t.panel_id}>
                 <button type="button" onClick={() => onOpen(t.panel_id)}
@@ -246,7 +246,7 @@ export default function Dashboard() {
       {/* ---- hero */}
       <section className="relative overflow-hidden rounded-[32px] border border-white/[0.06]">
         <Photo src={arraySrc} position="50% 35%" />
-        <div className="relative grid gap-5 p-5 sm:p-9 lg:grid-cols-[1.25fr_1fr] lg:gap-6">
+        <div className="relative grid grid-cols-1 gap-5 p-5 sm:p-9 lg:grid-cols-[1.25fr_1fr] lg:gap-6">
           <div className="flex flex-col justify-between gap-8 py-2 lg:min-h-[340px]">
             <div>
               <h1 className="text-5xl font-bold leading-[1.02] tracking-tight text-white sm:text-6xl">
@@ -350,7 +350,7 @@ export default function Dashboard() {
       <NeedsAttention tasks={tasks} onOpen={setOpen} />
 
       {/* ---- history + farms */}
-      <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.5fr_1fr]">
         <Card title="Panels per inspection" action={chart.length ? <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink-950">Last {chart.length}</span> : null}>
           {chart.length ? (
             <div className="h-64">
